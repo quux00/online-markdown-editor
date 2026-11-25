@@ -312,7 +312,7 @@ const Editor = {
                 mermaid.initialize({
                     startOnLoad: false,
                     theme: 'default',
-                    securityLevel: 'loose',
+                    securityLevel: 'strict',
                     fontFamily: 'sans-serif',
                     logLevel: 'fatal',
                 });
@@ -333,7 +333,7 @@ const Editor = {
 
             if (this.state.currentMarkdownEngine === 'markdown-it' && this.state.libsReady.markdownIt) {
                 this.state.lastRenderedHTML = this.markdownItInstance.render(text);
-                this.elements.previewContent.innerHTML = this.state.lastRenderedHTML;
+                this.elements.previewContent.innerHTML = this.Sanitize(this.state.lastRenderedHTML);
                 this.ProcessMath();
                 this.ProcessMermaid();
             }
@@ -345,7 +345,7 @@ const Editor = {
                 // Try to use any available engine rather than showing error
                 if (this.state.libsReady.markdownIt) {
                     this.state.lastRenderedHTML = this.markdownItInstance.render(text);
-                    this.elements.previewContent.innerHTML = this.state.lastRenderedHTML;
+                    this.elements.previewContent.innerHTML = this.Sanitize(this.state.lastRenderedHTML);
                     this.ProcessMath();
                     this.ProcessMermaid();
                 } else if (this.state.libsReady.marked) {
@@ -386,7 +386,7 @@ const Editor = {
                             try {
                                 const mathJaxProcessedHtml = this.elements.buffer.innerHTML;
                                 const finalHtml = marked.parse(mathJaxProcessedHtml);
-                                this.elements.previewContent.innerHTML = finalHtml;
+                                this.elements.previewContent.innerHTML = this.Sanitize(finalHtml);
                                 this.ProcessMermaid();
                                 this._restoreScrollPosition(scrollPercent);
                                 this.state.lastText = text;
@@ -407,7 +407,7 @@ const Editor = {
         } else {
             try {
                 const html = marked.parse(text);
-                this.elements.previewContent.innerHTML = html;
+                this.elements.previewContent.innerHTML = this.Sanitize(html);
 
                 if (this.state.currentMathEngine === 'katex') {
                     this.ProcessMath();
@@ -762,6 +762,15 @@ printContainer.querySelectorAll("h1").forEach(h => {
                 downloadBtn.disabled = false;
             }
         }
+    },
+
+    // Strip scripts, event handlers, etc. from rendered markdown before it hits the DOM.
+    Sanitize: function (html) {
+        if (typeof DOMPurify === 'undefined') {
+            console.error("DOMPurify not loaded; refusing to render unsanitized HTML");
+            return '';
+        }
+        return DOMPurify.sanitize(html);
     },
 
     EscapeHtml: function (str) {
