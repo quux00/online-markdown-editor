@@ -37,6 +37,7 @@ const Editor = {
         isMobileView: false,
         currentMobilePane: 'editor',
         lastSavedTime: null,
+        plainPaste: false,
     },
     elements: {
         textarea: null,
@@ -177,23 +178,18 @@ const Editor = {
         }
         return `<pre class="hljs"><code>${this.markdownItInstance?.utils.escapeHtml(code) || code}</code></pre>`;
     },
- // Detect lines with LaTeX even without brackets nd wrap them in $$...$$ 🤔
+    // Detect pasted LaTeX that has no delimiters yet and wrap it in single $...$.
+    // A multi-line paste is wrapped ONCE around the whole block, not per line.
     processLatexPaste: function(text) {
-        const lines = text.split('\n');
-        return lines.map(line => {
-            const trimmed = line.trim();
-            if (trimmed && 
-                !trimmed.startsWith('$$') && 
-                !trimmed.startsWith('\\[') && 
-                !trimmed.endsWith('$$') && 
-                !trimmed.endsWith('\\]') && 
-                !/\$.*\$/.test(trimmed) && // Check if line already has $ delimiters
-                !/\\[()\[\]]/.test(trimmed) && // Check if line already has \( \) or \[ \] delimiters
-                /\\[a-zA-Z]+\b/.test(trimmed)) { // Has LaTeX commands
-                return `$$${trimmed}$$`;
-            }
-            return line;
-        }).join('\n');
+        const trimmed = text.trim();
+        if (!trimmed) return text;
+        const hasDelimiters =
+            trimmed.startsWith('$') ||
+            /\\[()\[\]]/.test(trimmed) ||  // \( \) \[ \]
+            /\$[^$]*\$/.test(trimmed);     // already contains $...$
+        const looksLikeLatex = /\\[a-zA-Z]+\b/.test(trimmed);
+        if (hasDelimiters || !looksLikeLatex) return text;
+        return `$${trimmed}$`;
     },
 
     setupEventListeners: function () {
@@ -202,12 +198,22 @@ const Editor = {
             this.debouncedUpdate();
         });
 
-        // Replace the existing paste listener with this
+        // Ctrl/Cmd+Shift+V = paste as-is (no automatic $ wrapping)
+        this.elements.textarea.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'v') {
+                this.state.plainPaste = true;
+            }
+        });
+        this.elements.textarea.addEventListener('keyup', () => { this.state.plainPaste = false; });
+
         this.elements.textarea.addEventListener('paste', (e) => {
             const clipboardData = e.clipboardData || window.clipboardData;
             const pastedText = clipboardData.getData('text/plain');
-            const processedText = this.processLatexPaste(pastedText);
-            
+            const processedText = this.state.plainPaste
+                ? pastedText
+                : this.processLatexPaste(pastedText);
+            this.state.plainPaste = false;
+
             // Prevent default paste and insert modified text
             e.preventDefault();
             document.execCommand('insertText', false, processedText);
