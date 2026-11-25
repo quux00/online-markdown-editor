@@ -467,8 +467,19 @@ html {
     padding: 10px 5px;
 }
 
+/* Inline math ($...$) size. Raise/lower this one value to taste. */
+:root {
+    --inline-math-size: 1.3em;
+}
+
 .MathJax,
 .katex {
+    font-size: var(--inline-math-size) !important;
+}
+
+/* Display math ($$...$$) is already scaled by its wrapper; don't double it. */
+.katex-display .katex,
+.MathJax_Display .MathJax {
     font-size: 1em !important;
 }
 
