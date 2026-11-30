@@ -138,7 +138,7 @@ const Editor = {
         this.markdownItInstance = window.markdownit({
             html: true,
             linkify: true,
-            typographer: true,
+            typographer: false, // true turns '' in math (g'') into curly quotes before KaTeX/MathJax sees it
             highlight: (str, lang) => this.handleCodeHighlighting(str, lang)
         });
 
