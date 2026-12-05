@@ -970,3 +970,46 @@ input:focus {
     font-size: 0.8em;
     color: #6D2323;
 }
+
+/* Collapsible toolbar: a small toggle pinned to the toolbar's top-right corner. */
+.toolbar {
+    position: relative;
+    padding-right: 42px;
+}
+
+.toolbar .toolbar-toggle {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    margin: 0;
+    padding: 2px 8px;
+    line-height: 1.2;
+}
+
+/* Collapsed: hide everything except the toggle (and, in the narrow single-pane
+   layout, the Editor/Preview switch) and shrink the toolbar to a thin strip. */
+body.toolbar-collapsed .toolbar > :not(.toolbar-toggle):not(.mobile-toggle-buttons) {
+    display: none !important;
+}
+
+body.toolbar-collapsed .toolbar {
+    min-height: 0;
+    height: 28px;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+body.toolbar-collapsed .container {
+    height: calc(100vh - 28px) !important;
+}
+
+@media screen and (max-width: 768px) {
+    body.toolbar-collapsed .toolbar {
+        height: auto;
+        min-height: 28px;
+    }
+
+    body.toolbar-collapsed .container {
+        height: calc(100vh - 60px) !important;
+    }
+}

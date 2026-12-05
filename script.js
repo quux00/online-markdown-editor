@@ -193,6 +193,23 @@ const Editor = {
     },
 
     setupEventListeners: function () {
+        // Collapsible toolbar (state persisted in localStorage)
+        const toolbarToggle = document.getElementById('btn-toolbar-toggle');
+        const applyToolbarCollapsed = (collapsed) => {
+            document.body.classList.toggle('toolbar-collapsed', collapsed);
+            if (toolbarToggle) toolbarToggle.textContent = collapsed ? '▼' : '▲';
+        };
+        try {
+            applyToolbarCollapsed(localStorage.getItem('markdownEditorToolbarCollapsed') === '1');
+        } catch (e) { /* localStorage unavailable */ }
+        if (toolbarToggle) {
+            toolbarToggle.addEventListener('click', () => {
+                const collapsed = !document.body.classList.contains('toolbar-collapsed');
+                applyToolbarCollapsed(collapsed);
+                try { localStorage.setItem('markdownEditorToolbarCollapsed', collapsed ? '1' : '0'); } catch (e) {}
+            });
+        }
+
         this.elements.textarea.addEventListener('input', () => {
             this.SaveToLocalStorage();
             this.debouncedUpdate();
