@@ -193,6 +193,45 @@ const Editor = {
     },
 
     setupEventListeners: function () {
+        // Font size controls for the editor and preview panes (persisted in localStorage)
+        const fontCfg = {
+            editor:  { cssVar: '--editor-font-size', def: 15.4, min: 10,  max: 32, step: 1,    unit: 'px', key: 'markdownEditorFontEditor' },
+            preview: { cssVar: '--preview-scale',    def: 1,    min: 0.6, max: 2,  step: 0.05, unit: '',   key: 'markdownEditorFontPreview' },
+        };
+        const fontValue = {};
+        const applyFont = (kind, value, save) => {
+            const cfg = fontCfg[kind];
+            value = Math.min(cfg.max, Math.max(cfg.min, Math.round(value * 100) / 100));
+            fontValue[kind] = value;
+            document.documentElement.style.setProperty(cfg.cssVar, value + cfg.unit);
+            if (save) {
+                try {
+                    if (value === cfg.def) localStorage.removeItem(cfg.key);
+                    else localStorage.setItem(cfg.key, String(value));
+                } catch (e) { /* localStorage unavailable */ }
+            }
+        };
+        Object.keys(fontCfg).forEach((kind) => {
+            let v = fontCfg[kind].def;
+            try {
+                const saved = parseFloat(localStorage.getItem(fontCfg[kind].key));
+                if (!isNaN(saved)) v = saved;
+            } catch (e) {}
+            applyFont(kind, v, false);
+        });
+        document.querySelectorAll('[data-font]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const kind = btn.dataset.font;
+                applyFont(kind, fontValue[kind] + Number(btn.dataset.dir) * fontCfg[kind].step, true);
+            });
+        });
+        document.querySelectorAll('[data-font-reset]').forEach((el) => {
+            el.addEventListener('click', () => {
+                const kind = el.dataset.fontReset;
+                applyFont(kind, fontCfg[kind].def, true);
+            });
+        });
+
         // Collapsible toolbar (state persisted in localStorage)
         const toolbarToggle = document.getElementById('btn-toolbar-toggle');
         const applyToolbarCollapsed = (collapsed) => {

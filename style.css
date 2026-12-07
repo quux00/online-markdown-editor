@@ -472,6 +472,21 @@ html {
     --inline-math-size: 1.3em;
     /* Editor (left pane) text size; was 14px. ~15.4px matches browser zoom 110%. */
     --editor-font-size: 15.4px;
+    /* Preview (right pane) scale; 1 = default. Adjusted at runtime by the toolbar A-/A+ buttons. */
+    --preview-scale: 1;
+}
+
+#preview-content {
+    font-size: calc(1rem * var(--preview-scale));
+}
+
+.toolbar .font-label {
+    font-weight: bold;
+    font-size: 0.9em;
+    margin-left: 10px;
+    color: #6D2323;
+    cursor: pointer;
+    user-select: none;
 }
 
 .MathJax,
