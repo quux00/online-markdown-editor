@@ -208,7 +208,7 @@ html {
     outline: none;
     resize: none;
     font-family: 'Fira Code', Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace;
-    font-size: 14px;
+    font-size: var(--editor-font-size);
     line-height: 1.6;
     color: #000;
     background-color: transparent;
@@ -470,6 +470,8 @@ html {
 /* Inline math ($...$) size. Raise/lower this one value to taste. */
 :root {
     --inline-math-size: 1.3em;
+    /* Editor (left pane) text size; was 14px. ~15.4px matches browser zoom 110%. */
+    --editor-font-size: 15.4px;
 }
 
 .MathJax,
