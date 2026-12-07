@@ -349,7 +349,7 @@ const Editor = {
                 (this.elements.previewPane.scrollHeight - this.elements.previewPane.clientHeight);
 
             if (this.state.currentMarkdownEngine === 'markdown-it' && this.state.libsReady.markdownIt) {
-                this.state.lastRenderedHTML = this.markdownItInstance.render(text);
+                this.state.lastRenderedHTML = this.RenderProtected(text, t => this.markdownItInstance.render(t));
                 this.elements.previewContent.innerHTML = this.Sanitize(this.state.lastRenderedHTML);
                 this.ProcessMath();
                 this.ProcessMermaid();
@@ -361,7 +361,7 @@ const Editor = {
             else {
                 // Try to use any available engine rather than showing error
                 if (this.state.libsReady.markdownIt) {
-                    this.state.lastRenderedHTML = this.markdownItInstance.render(text);
+                    this.state.lastRenderedHTML = this.RenderProtected(text, t => this.markdownItInstance.render(t));
                     this.elements.previewContent.innerHTML = this.Sanitize(this.state.lastRenderedHTML);
                     this.ProcessMath();
                     this.ProcessMermaid();
@@ -423,7 +423,7 @@ const Editor = {
             }
         } else {
             try {
-                const html = marked.parse(text);
+                const html = this.RenderProtected(text, t => marked.parse(t));
                 this.elements.previewContent.innerHTML = this.Sanitize(html);
 
                 if (this.state.currentMathEngine === 'katex') {
@@ -779,6 +779,22 @@ printContainer.querySelectorAll("h1").forEach(h => {
                 downloadBtn.disabled = false;
             }
         }
+    },
+
+    // Markdown processors treat `\\` as an escaped backslash, which destroys LaTeX row
+    // separators (e.g. in matrices). Swap math spans for placeholders before the
+    // markdown pass and put them back (HTML-escaped) afterwards. Code is left alone.
+    RenderProtected: function (text, renderFn) {
+        const store = [];
+        const re = /```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`|\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?!\s)(?:\\[\s\S]|[^$\\\n]|\n(?!\s*\n))+?(?<!\s)\$(?!\d)/g;
+        // alternatives: code (skipped) | $$..$$ | \[..\] | \(..\) | $..$ (no space inside edges, not before a digit)
+        const protectedText = text.replace(re, (m) => {
+            if (m.startsWith('`') || m.startsWith('~~~')) return m;
+            store.push(m);
+            return `MDMATH${store.length - 1}MDEND`;
+        });
+        const html = renderFn(protectedText);
+        return html.replace(/MDMATH(\d+)MDEND/g, (_, i) => this.EscapeHtml(store[Number(i)]));
     },
 
     // Strip scripts, event handlers, etc. from rendered markdown before it hits the DOM.
