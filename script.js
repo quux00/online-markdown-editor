@@ -254,6 +254,19 @@ const Editor = {
             this.debouncedUpdate();
         });
 
+        // Typing $ with text selected wraps the selection in $...$ instead of replacing it.
+        // The inner text stays selected, so typing $ again gives $$...$$.
+        this.elements.textarea.addEventListener('keydown', (e) => {
+            if (e.key !== '$' || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+            const ta = this.elements.textarea;
+            const start = ta.selectionStart, end = ta.selectionEnd;
+            if (start === end) return;
+            e.preventDefault();
+            // insertText keeps the browser's undo history intact
+            document.execCommand('insertText', false, '$' + ta.value.slice(start, end) + '$');
+            ta.setSelectionRange(start + 1, end + 1);
+        });
+
         // Ctrl/Cmd+Shift+V = paste as-is (no automatic $ wrapping)
         this.elements.textarea.addEventListener('keydown', (e) => {
             if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'v') {
