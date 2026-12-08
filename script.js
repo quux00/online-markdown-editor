@@ -10,11 +10,22 @@ function debounce(func, wait) {
     };
 }
 
+// Each document gets its own localStorage entry, so several copies/tabs don't share notes.
+// Name comes from ?doc=NAME, else from the file name (index2.html -> "index2").
+// Plain index.html (or a server root) keeps the original key so existing notes are preserved.
+function documentName() {
+    const fromQuery = new URLSearchParams(location.search).get('doc');
+    if (fromQuery) return fromQuery;
+    const m = location.pathname.match(/([^\/\\]+?)(?:\.html?)?$/);
+    const name = m ? decodeURIComponent(m[1]) : '';
+    return name === 'index' ? '' : name;
+}
+
 const Editor = {
     config: {
         debounceDelay: 300,
         mathJaxProcessing: false,
-        localStorageKey: 'markdownEditorContent',
+        localStorageKey: 'markdownEditorContent' + (documentName() ? ':' + documentName() : ''),
         autosaveInterval: 5000,
     },
     state: {
@@ -71,6 +82,7 @@ const Editor = {
     Init: function () {
         this.getElements();
         this.createBufferElement();
+        if (documentName()) document.title = documentName() + ' - ' + document.title;
         this.setupMarkdownRenderers();
         this.InitializeMermaid();
         this.debouncedUpdate = debounce(this.UpdatePreview.bind(this), this.config.debounceDelay);
