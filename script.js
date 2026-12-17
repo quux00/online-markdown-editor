@@ -192,7 +192,28 @@ const Editor = {
     },
     // Detect pasted LaTeX that has no delimiters yet and wrap it in single $...$.
     // A multi-line paste is wrapped ONCE around the whole block, not per line.
+    // Convert \( ... \) and \[ ... \] (ChatGPT style) to Obsidian-style $...$ and $$...$$.
+    // Code fences and inline code are left untouched.
+    convertBracketMath: function(text) {
+        if (!/\\[(\[]/.test(text)) return text;
+        const parts = text.split(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)/);
+        for (let i = 0; i < parts.length; i += 2) {   // even indices = not code
+            parts[i] = parts[i]
+                // Display math: single-line stays on one line; multi-line gets $$ on its own lines.
+                // (?<!\\) avoids matching the LaTeX line break "\\[2pt]".
+                .replace(/(?<!\\)\\\[([\s\S]*?)(?<!\\)\\\]/g, (m, inner) => {
+                    const body = inner.trim();
+                    return body.includes('\n') ? `$$\n${body}\n$$` : `$$${body}$$`;
+                })
+                // Inline math: trim padding (Obsidian won't render "$ x $") and flatten newlines.
+                .replace(/(?<!\\)\\\(([\s\S]*?)(?<!\\)\\\)/g, (m, inner) =>
+                    `$${inner.trim().replace(/\s*\n\s*/g, ' ')}$`);
+        }
+        return parts.join('');
+    },
     processLatexPaste: function(text) {
+        const converted = this.convertBracketMath(text);
+        if (converted !== text) return converted;
         const trimmed = text.trim();
         if (!trimmed) return text;
         const hasDelimiters =
