@@ -1030,3 +1030,22 @@ body.toolbar-collapsed .container {
         height: calc(100vh - 60px) !important;
     }
 }
+
+/* Snippet hotkey feedback */
+#snippet-toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 80vw;
+    padding: 8px 14px;
+    background: rgba(30, 30, 30, 0.92);
+    color: #fff;
+    border-radius: 6px;
+    font-size: 13px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 10000;
+}
+#snippet-toast.show { opacity: 1; }

@@ -324,6 +324,49 @@ const Editor = {
             setTimeout(() => this.UpdatePreview(true), 0);
         });
 
+        // Snippet hotkeys (slots 1-9, persisted in localStorage):
+        //   Ctrl+Shift+<digit>  store the selected text in that slot
+        //   Alt+Shift+<digit>   insert that slot's text (verbatim, no $ added)
+        // Matched on e.code (physical key) because Option+digit types symbols on macOS.
+        // Cmd+Shift+3/4/5 are macOS screenshot keys, so Control is used to define.
+        const SNIPPET_KEY = 'markdownEditorSnippets';
+        const loadSnippets = () => {
+            try { return JSON.parse(localStorage.getItem(SNIPPET_KEY)) || {}; } catch (e) { return {}; }
+        };
+        const toast = (msg) => {
+            let el = document.getElementById('snippet-toast');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'snippet-toast';
+                document.body.appendChild(el);
+            }
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toast.timer);
+            toast.timer = setTimeout(() => el.classList.remove('show'), 2200);
+        };
+        this.elements.textarea.addEventListener('keydown', (e) => {
+            const m = /^Digit([1-9])$/.exec(e.code);
+            if (!m || e.isComposing || e.metaKey || !e.shiftKey) return;
+            const slot = m[1];
+            const ta = this.elements.textarea;
+            if (e.ctrlKey && !e.altKey) {
+                e.preventDefault();
+                const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
+                if (!sel) { toast('Select some text first, then press Ctrl+Shift+' + slot + ' to store it'); return; }
+                const snippets = loadSnippets();
+                snippets[slot] = sel;
+                try { localStorage.setItem(SNIPPET_KEY, JSON.stringify(snippets)); }
+                catch (err) { toast('Could not save snippet (localStorage unavailable)'); return; }
+                toast('Stored in slot ' + slot + ': ' + (sel.length > 40 ? sel.slice(0, 40) + '…' : sel));
+            } else if (e.altKey && !e.ctrlKey) {
+                e.preventDefault();
+                const text = loadSnippets()[slot];
+                if (!text) { toast('Slot ' + slot + ' is empty. Select text and press Ctrl+Shift+' + slot + ' to define it'); return; }
+                document.execCommand('insertText', false, text);   // keeps undo history
+            }
+        });
+
         this.elements.markdownItBtn.addEventListener('click', () => this.SetMarkdownEngine('markdown-it'));
         this.elements.markedBtn.addEventListener('click', () => this.SetMarkdownEngine('marked'));
         this.elements.mathJaxBtn.addEventListener('click', () => this.SetMathEngine('mathjax'));
