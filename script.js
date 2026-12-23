@@ -1073,3 +1073,56 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
         }
     }, 1);
 }
+// Draggable divider between the editor and preview panes (desktop only).
+(function () {
+    const KEY = 'markdownEditorSplitPct';
+    const MIN = 10, MAX = 90;
+    function setup() {
+        const divider = document.getElementById('pane-divider');
+        const editor = document.getElementById('editor-pane');
+        const container = document.querySelector('.container');
+        if (!divider || !editor || !container) return;
+
+        function apply(pct) {
+            if (pct === null) {
+                editor.style.flex = '';
+            } else {
+                editor.style.flex = '0 0 ' + pct + '%';
+            }
+        }
+        const saved = parseFloat(localStorage.getItem(KEY));
+        if (isFinite(saved) && saved >= MIN && saved <= MAX) apply(saved);
+
+        let pct = null;
+        divider.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            divider.setPointerCapture(e.pointerId);
+            divider.classList.add('dragging');
+            document.body.classList.add('pane-resizing');
+        });
+        divider.addEventListener('pointermove', (e) => {
+            if (!divider.classList.contains('dragging')) return;
+            const rect = container.getBoundingClientRect();
+            pct = Math.min(MAX, Math.max(MIN, ((e.clientX - rect.left) / rect.width) * 100));
+            apply(pct);
+        });
+        const end = () => {
+            if (!divider.classList.contains('dragging')) return;
+            divider.classList.remove('dragging');
+            document.body.classList.remove('pane-resizing');
+            if (pct !== null) localStorage.setItem(KEY, pct.toFixed(2));
+        };
+        divider.addEventListener('pointerup', end);
+        divider.addEventListener('pointercancel', end);
+        divider.addEventListener('dblclick', () => {
+            pct = null;
+            apply(null);
+            localStorage.removeItem(KEY);
+        });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setup);
+    } else {
+        setup();
+    }
+})();

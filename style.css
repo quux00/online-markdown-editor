@@ -194,6 +194,27 @@ html {
     position: relative;
 }
 
+#pane-divider {
+    flex: 0 0 6px;
+    cursor: col-resize;
+    background-color: #E5D0AC;
+    touch-action: none;
+}
+
+#pane-divider:hover,
+#pane-divider.dragging {
+    background-color: #c9ad7a;
+}
+
+body.pane-resizing {
+    cursor: col-resize;
+    user-select: none;
+}
+
+body.pane-resizing .pane {
+    pointer-events: none;
+}
+
 #editor-pane {
     border-right: 1px solid #E5D0AC;
     display: flex;
@@ -785,6 +806,10 @@ input:focus {
         margin-bottom: 0;
     }
 
+
+    #pane-divider {
+        display: none;
+    }
 
     .pane {
         height: 100%;
