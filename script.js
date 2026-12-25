@@ -211,7 +211,33 @@ const Editor = {
         }
         return parts.join('');
     },
+    // Convert a Wolfram-style matrix list, e.g. {{2/21, 8/21}, {-5/21, 1/21}}, into a
+    // $$ \begin{bmatrix} ... \end{bmatrix} $$ block. Only fires when the WHOLE paste is
+    // one rectangular matrix with at least 2 cells made of simple entries (numbers,
+    // symbols, + - * / ^ and parentheses), so JSON / template code is left alone.
+    convertWolframMatrix: function(text) {
+        const t = text.trim();
+        if (!/^\{\s*\{[\s\S]*\}\s*\}$/.test(t)) return text;
+        const inner = t.replace(/^\{\s*/, '').replace(/\s*\}$/, '');
+        const rowStrs = inner.split(/\}\s*,\s*\{/).map(r => r.replace(/^\s*\{/, '').replace(/\}\s*$/, ''));
+        const cell = /^[\w\s+\-*\/^().]+$/;
+        const rows = [];
+        for (const r of rowStrs) {
+            const cells = r.split(',').map(c => c.trim());
+            if (cells.some(c => !c || !cell.test(c))) return text;
+            rows.push(cells);
+        }
+        const width = rows[0].length;
+        if (rows.some(r => r.length !== width) || rows.length * width < 2) return text;
+        const tex = c => c
+            .replace(/^(-?)\s*(\d+)\s*\/\s*(\d+)$/, (m, sign, a, b) => sign + '\\frac{' + a + '}{' + b + '}')
+            .replace(/\*/g, ' ');
+        const body = rows.map(r => r.map(tex).join(' & ')).join(' \\\\\n');
+        return '$$\n\\begin{bmatrix}\n' + body + '\n\\end{bmatrix}\n$$';
+    },
     processLatexPaste: function(text) {
+        const matrix = this.convertWolframMatrix(text);
+        if (matrix !== text) return matrix;
         const converted = this.convertBracketMath(text);
         if (converted !== text) return converted;
         const trimmed = text.trim();
