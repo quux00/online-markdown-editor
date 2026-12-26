@@ -218,20 +218,52 @@ const Editor = {
     convertWolframMatrix: function(text) {
         const t = text.trim();
         if (!/^\{\s*\{[\s\S]*\}\s*\}$/.test(t)) return text;
-        const inner = t.replace(/^\{\s*/, '').replace(/\s*\}$/, '');
-        const rowStrs = inner.split(/\}\s*,\s*\{/).map(r => r.replace(/^\s*\{/, '').replace(/\}\s*$/, ''));
-        const cell = /^[\w\s+\-*\/^().]+$/;
+        // Brace-aware parse: depth 1 = outer list, depth 2 = a row, deeper = braces inside an
+        // entry (e.g. \sqrt{3}). Commas split rows/entries only at depths 1 and 2.
         const rows = [];
-        for (const r of rowStrs) {
-            const cells = r.split(',').map(c => c.trim());
-            if (cells.some(c => !c || !cell.test(c))) return text;
-            rows.push(cells);
+        let depth = 0, cur = '', cells = null;
+        for (const ch of t) {
+            if (ch === '{') {
+                depth++;
+                if (depth === 2) { cells = []; cur = ''; }
+                else if (depth > 2) cur += ch;
+            } else if (ch === '}') {
+                if (depth === 2) { cells.push(cur.trim()); rows.push(cells); }
+                else if (depth > 2) cur += ch;
+                depth--;
+                if (depth < 0) return text;
+            } else if (ch === ',' && depth === 2) {
+                cells.push(cur.trim()); cur = '';
+            } else if (depth >= 2) {
+                cur += ch;
+            } else if (!/\s|,/.test(ch)) {
+                return text;   // stray text outside the braces
+            }
         }
+        if (depth !== 0) return text;
+        const cell = /^[\w\s+\-*\/^().\\{}]+$/;
+        if (rows.some(r => r.some(c => !c || !cell.test(c)))) return text;
         const width = rows[0].length;
         if (rows.some(r => r.length !== width) || rows.length * width < 2) return text;
-        const tex = c => c
-            .replace(/^(-?)\s*(\d+)\s*\/\s*(\d+)$/, (m, sign, a, b) => sign + '\\frac{' + a + '}{' + b + '}')
-            .replace(/\*/g, ' ');
+        const unparen = s => s.trim().replace(/^\((.*)\)$/, '$1');
+        const tex = c => {
+            c = c.replace(/\bsqrt\(([^()]*)\)/g, '\\sqrt{$1}');
+            // Single top-level "/" (outside braces/parens) => \frac, keeping a leading minus out front.
+            let d = 0, slash = -1, count = 0;
+            for (let i = 0; i < c.length; i++) {
+                const ch = c[i];
+                if (ch === '{' || ch === '(') d++;
+                else if (ch === '}' || ch === ')') d--;
+                else if (ch === '/' && d === 0) { slash = i; count++; }
+            }
+            if (count === 1) {
+                let num = c.slice(0, slash).trim(), den = c.slice(slash + 1).trim();
+                let sign = '';
+                if (num.startsWith('-')) { sign = '-'; num = num.slice(1).trim(); }
+                if (num && den) return sign + '\\frac{' + unparen(num) + '}{' + unparen(den) + '}';
+            }
+            return c.replace(/\*/g, ' ');
+        };
         const body = rows.map(r => r.map(tex).join(' & ')).join(' \\\\\n');
         return '$$\n\\begin{bmatrix}\n' + body + '\n\\end{bmatrix}\n$$';
     },
